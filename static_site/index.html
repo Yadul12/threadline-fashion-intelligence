@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THREADLINE — Fashion Discovery &amp; Customer Experience Workbench</title>
+  <meta name="description" content="Interactive static analytical workbench for THREADLINE fashion discovery, 8-step funnel, semantic search A/B testing, Two-Proportion Z-tests, buyer fit consensus, RICE roadmap, and SQL/Tableau BI." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/css/workbench.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="./assets/js/workbench.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HEADER -->
+    <header class="site-header">
+      <div class="header-main">
+        <div class="header-title-block">
+          <div class="eyebrow"><span class="brand-serif">THREADLINE</span> &bull; STATIC PRODUCT &amp; CX INTELLIGENCE WORKBENCH</div>
+          <h1>THREADLINE &mdash; Fashion Discovery &amp; Customer Experience Workbench</h1>
+          <p class="subtitle">8-step session funnel &bull; Semantic vs. lexical search A/B test &bull; Two-Proportion Z-tests &bull; Verified fit consensus &bull; RICE backlog &amp; SQL/Tableau Studio</p>
+        </div>
+        <div class="header-actions">
+          <button id="btn-open-methodology" class="btn btn-secondary" type="button">Methodology &amp; Statistical Specs</button>
+          <div class="dropdown" id="export-dropdown">
+            <button id="btn-export-toggle" class="btn btn-primary" type="button" aria-expanded="false">Export Reports &#9662;</button>
+            <div class="dropdown-menu" id="export-menu" hidden>
+              <button type="button" id="btn-export-funnel-csv">Filtered Funnel Steps (CSV)</button>
+              <button type="button" id="btn-export-search-csv">Search Intelligence Queries (CSV)</button>
+              <button type="button" id="btn-export-roadmap-csv">RICE Prioritized Roadmap (CSV)</button>
+              <button type="button" id="btn-export-brief-md">Methodology &amp; Governance Brief (.md)</button>
+              <div class="dropdown-divider"></div>
+              <a href="./assets/downloads/THREADLINE_Tableau_BI_Extracts.xlsx" download>Tableau BI Extracts Pack (Excel)</a>
+              <a href="./assets/downloads/jira_backlog_import.csv" download>Jira Backlog Import (CSV)</a>
+              <a href="./assets/downloads/PRD_THREADLINE_Search_and_Fit.md" target="_blank" rel="noopener">Search &amp; Fit PRD (.md)</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="badge-row">
+        <span class="badge badge-mono" id="badge-catalog">24 SKUs &bull; 6 Categories</span>
+        <span class="badge badge-mono" id="badge-volume">601 Sessions &bull; 96 Reviews</span>
+        <span class="badge badge-mono" id="badge-built">Snapshot Built: Loading&hellip;</span>
+        <span class="badge badge-warn">Synthetic Fashion Dataset</span>
+      </div>
+
+      <div class="provenance-bar">
+        <span>
+          <strong>Data Provenance:</strong> Static pre-computed JSON snapshot generated from a clean deterministic SQLite seed (no FastAPI, PostgreSQL, Mixpanel, or Gemini API runtime required). Customer names, emails, and user IDs are stripped. Feedback synthesis uses the deterministic SQL evidence engine (<code>deterministic-rule-trace-v1</code>).
+        </span>
+        <a class="provenance-link" href="https://github.com/Yadul12/threadline-fashion-intelligence" target="_blank" rel="noopener">GitHub Repository &#8599;</a>
+      </div>
+    </header>
+
+    <!-- GLOBAL FILTER BAR -->
+    <section class="filter-bar" aria-label="Global Funnel Filters">
+      <div class="filter-group">
+        <label for="filter-device">Device Type</label>
+        <select id="filter-device">
+          <option value="ALL">All Devices (3)</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filter-channel">Acquisition Channel</label>
+        <select id="filter-channel">
+          <option value="ALL">All Channels (5)</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filter-variant">A/B Search Variant</label>
+        <select id="filter-variant">
+          <option value="ALL">All Variants (Control + Treatment)</option>
+        </select>
+      </div>
+      <div class="filter-status">
+        <span class="filter-pill" id="filter-summary-pill">Loading&hellip;</span>
+        <button id="btn-reset-filters" class="btn btn-ghost" type="button">Reset Filters</button>
+      </div>
+    </section>
+
+    <!-- 8 KPI CARDS -->
+    <section class="kpi-grid" id="kpi-grid" aria-label="Executive KPI Summary"></section>
+
+    <!-- TAB NAV -->
+    <nav class="tab-nav" role="tablist" aria-label="Workbench Sections">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="overview">A. Overview &amp; Cohorts</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="funnel">B. Funnel &amp; Search</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="experiments">C. Experiments (Z-Tests)</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="feedback">D. Feedback &amp; Fit Evidence</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="catalog">E. Catalog Fit &amp; RICE</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="sql">F. SQL, Tableau &amp; Specs</button>
+    </nav>
+
+    <div id="load-state" class="state-banner">Loading verified static analytical snapshots&hellip;</div>
+
+    <!-- TAB A: OVERVIEW & COHORTS -->
+    <main id="tab-overview" class="tab-panel active" role="tabpanel">
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2>21-Day Sessions, Searches &amp; Orders Trend</h2>
+              <p class="card-sub">Daily storefront discovery pulse &amp; checkout completions (baseline)</p>
+            </div>
+          </div>
+          <div class="chart-wrap chart-tall"><canvas id="chart-ov-trend"></canvas></div>
+        </article>
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2>Category Revenue &amp; Return Rate</h2>
+              <p class="card-sub">Gross revenue (&#8377;) vs. category return rate (%) across 6 curated edits</p>
+            </div>
+          </div>
+          <div class="chart-wrap chart-tall"><canvas id="chart-ov-category"></canvas></div>
+        </article>
+      </div>
+
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2>Persona Segment Conversion &amp; Revenue</h2>
+              <p class="card-sub">Session CVR (%) and gross revenue across 4 shopper personas</p>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-ov-persona"></canvas></div>
+        </article>
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2>Monthly Cohort Retention Matrix</h2>
+              <p class="card-sub">Active shopper retention across subsequent months (M0&ndash;M4)</p>
+            </div>
+          </div>
+          <div class="heatmap-wrap" id="cohort-heatmap"></div>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h2>Core Feature Adoption</h2>
+            <p class="card-sub">Share of 180 active users engaging with key discovery features</p>
+          </div>
+        </div>
+        <div class="adoption-grid" id="feature-adoption-grid"></div>
+      </article>
+    </main>
+
+    <!-- TAB B: FUNNEL & SEARCH INTELLIGENCE -->
+    <main id="tab-funnel" class="tab-panel" role="tabpanel" hidden>
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2>8-Step Session Conversion Funnel</h2>
+              <p class="card-sub" id="funnel-sub">Responds live to Device, Channel &amp; A/B Variant filters above</p>
+            </div>
+          </div>
+          <div class="chart-wrap chart-tall"><canvas id="chart-fn-steps"></canvas></div>
+        </article>
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2>Search A/B Experiment (Control vs. Treatment)</h2>
+              <p class="card-sub">Lexical exact match vs. colloquial &amp; occasion synonym expansion</p>
+            </div>
+          </div>
+          <div class="chart-wrap chart-tall"><canvas id="chart-sr-variant"></canvas></div>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h2>Step-to-Step Funnel Drop-off Table</h2>
+            <p class="card-sub">Exact counts computed client-side from <code>session_funnel_cube</code></p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="table-funnel-steps" class="data-table">
+            <thead>
+              <tr>
+                <th>Funnel Step</th>
+                <th class="num">Sessions</th>
+                <th class="num">From Top %</th>
+                <th class="num">Step Conv. %</th>
+                <th class="num">Drop-Off %</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- INTERACTIVE SEARCH & SYNONYM SIMULATOR -->
+      <article class="card accent-card">
+        <div class="card-head">
+          <div>
+            <h2>Interactive Search &amp; Synonym Expansion Simulator (24 SKUs)</h2>
+            <p class="card-sub">Compare Control (strict lexical matching) vs. Treatment (synonym-mapped discovery) live in the browser</p>
+          </div>
+          <div class="segmented-toggle" id="sim-search-variant">
+            <button type="button" class="toggle-btn" data-variant="control">Control (Lexical)</button>
+            <button type="button" class="toggle-btn active" data-variant="treatment">Treatment (Synonym)</button>
+          </div>
+        </div>
+        <div class="search-sim-bar">
+          <input type="search" id="sim-search-input" class="search-input grow" value="haldi guest outfit" placeholder="Try: haldi guest outfit, kurta set silk, petite friendly maxi..." />
+          <div class="chip-row" id="search-quick-chips"></div>
+        </div>
+        <div class="search-sim-meta" id="sim-search-meta"></div>
+        <div class="sim-results-grid" id="sim-search-results"></div>
+      </article>
+
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2>Top Search Queries (17)</h2>
+              <p class="card-sub">Click headers to sort &bull; CTR, abandonment &amp; order CVR</p>
+            </div>
+            <input type="search" id="search-top-queries" class="search-input" placeholder="Filter queries&hellip;" />
+          </div>
+          <div class="table-wrap table-scroll">
+            <table id="table-top-queries" class="data-table sortable">
+              <thead>
+                <tr>
+                  <th data-sort="query">Query</th>
+                  <th data-sort="volume" class="num">Vol</th>
+                  <th data-sort="zero_result_hits" class="num">0-Res</th>
+                  <th data-sort="ctr_pct" class="num">CTR %</th>
+                  <th data-sort="abandonment_pct" class="num">Aband. %</th>
+                  <th data-sort="order_cvr_pct" class="num">Order %</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2>Zero-Result Search Leakage (5)</h2>
+              <p class="card-sub">High-intent queries returning 0 results in lexical Control</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="table-zero-queries" class="data-table">
+              <thead>
+                <tr>
+                  <th>Query</th>
+                  <th class="num">Volume</th>
+                  <th class="num">0-Res Hits</th>
+                  <th class="num">Abandon %</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </main>
+
+    <!-- TAB C: EXPERIMENTATION CENTRE -->
+    <main id="tab-experiments" class="tab-panel" role="tabpanel" hidden>
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h2>Experiment Selector (Two-Proportion Z-Tests)</h2>
+            <p class="card-sub">Explicitly distinguishes statistically supported winners from inconclusive or under-powered tests</p>
+          </div>
+        </div>
+        <div class="exp-selector" id="exp-selector"></div>
+        <div id="exp-detail-header" class="exp-detail-box"></div>
+        <div class="mini-kpi-grid-4" id="exp-kpi-row"></div>
+        <div class="grid-2" style="margin-top: 14px;">
+          <div class="chart-wrap"><canvas id="chart-exp-metrics"></canvas></div>
+          <div class="table-wrap">
+            <table id="table-exp-breakdown" class="data-table">
+              <thead>
+                <tr>
+                  <th>Metric</th>
+                  <th class="num">Control</th>
+                  <th class="num">Treatment</th>
+                  <th class="num">Abs Lift</th>
+                  <th class="num">95% CI</th>
+                  <th class="num">p-value</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+
+      <!-- SAMPLE-SIZE POWER CALCULATOR -->
+      <article class="card accent-card">
+        <div class="card-head">
+          <div>
+            <h2>Interactive Sample-Size &amp; Power Calculator (95% CI, 80% Power)</h2>
+            <p class="card-sub">Plan adequately powered A/B tests before shipping product experiments</p>
+          </div>
+        </div>
+        <div class="sim-grid">
+          <div class="sim-controls">
+            <label class="slider-control">
+              <span>Baseline Conversion Rate <strong id="pwr-base-val">13.5%</strong></span>
+              <input type="range" id="pwr-base" min="2" max="55" step="0.5" value="13.5" />
+            </label>
+            <label class="slider-control">
+              <span>Minimum Detectable Effect (abs pp) <strong id="pwr-mde-val">+4.0 pp</strong></span>
+              <input type="range" id="pwr-mde" min="1" max="15" step="0.5" value="4.0" />
+            </label>
+            <label class="slider-control">
+              <span>Daily Total Traffic (sessions/day) <strong id="pwr-traffic-val">60</strong></span>
+              <input type="range" id="pwr-traffic" min="20" max="500" step="10" value="60" />
+            </label>
+          </div>
+          <div class="sim-outputs">
+            <div class="sim-stat">
+              <span class="sim-label">Target Rate (Treatment)</span>
+              <span class="sim-value" id="pwr-target">&mdash;</span>
+            </div>
+            <div class="sim-stat">
+              <span class="sim-label">Sample / Variant</span>
+              <span class="sim-value accent-gold" id="pwr-per-arm">&mdash;</span>
+            </div>
+            <div class="sim-stat">
+              <span class="sim-label">Total Required Sample</span>
+              <span class="sim-value accent-teal" id="pwr-total">&mdash;</span>
+            </div>
+            <div class="sim-stat">
+              <span class="sim-label">Estimated Runtime</span>
+              <span class="sim-value" id="pwr-days">&mdash;</span>
+            </div>
+          </div>
+        </div>
+      </article>
+    </main>
+
+    <!-- TAB D: FEEDBACK & FIT EVIDENCE -->
+    <main id="tab-feedback" class="tab-panel" role="tabpanel" hidden>
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2>Sentiment &amp; Buyer Fit Consensus</h2>
+              <p class="card-sub">96 verified reviews &bull; Avg rating 3.28 / 5.0</p>
+            </div>
+          </div>
+          <div class="chart-pair">
+            <div class="chart-wrap"><canvas id="chart-fb-sentiment"></canvas></div>
+            <div class="chart-wrap"><canvas id="chart-fb-fit"></canvas></div>
+          </div>
+        </article>
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2>Complaint Taxonomy Breakdown (8 Categories)</h2>
+              <p class="card-sub">Primary friction drivers reported across verified orders</p>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-fb-complaints"></canvas></div>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h2>Traceable Evidence Synthesis (Deterministic SQL Engine)</h2>
+            <p class="card-sub" id="genai-meta-sub">Every pain point links to exact supporting <code>rev_xxx</code> records &bull; No external LLM hallucination</p>
+          </div>
+          <span class="badge badge-mono" id="genai-mode-badge">deterministic-rule-trace-v1</span>
+        </div>
+        <p class="exec-summary" id="genai-exec-summary"></p>
+        <div class="pain-grid" id="pain-points-grid"></div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h2>Anonymized Buyer Review Explorer (96 Verified Reviews)</h2>
+            <p class="card-sub">Names, emails &amp; user IDs stripped &bull; Filter by sentiment, complaint, fit or keyword</p>
+          </div>
+          <div class="card-controls">
+            <select id="fb-filter-sentiment" class="mini-select"><option value="ALL">All Sentiments</option><option value="negative">Negative</option><option value="neutral">Neutral</option><option value="positive">Positive</option></select>
+            <select id="fb-filter-fit" class="mini-select"><option value="ALL">All Fit Verdicts</option><option value="Runs Small">Runs Small</option><option value="True to Size">True to Size</option><option value="Runs Large">Runs Large</option></select>
+            <select id="fb-filter-complaint" class="mini-select"><option value="ALL">All Complaints</option></select>
+            <input type="search" id="fb-search-text" class="search-input" placeholder="Search SKU or quote&hellip;" />
+          </div>
+        </div>
+        <div class="table-wrap table-scroll">
+          <table id="table-reviews" class="data-table">
+            <thead>
+              <tr>
+                <th>Review ID</th>
+                <th>SKU</th>
+                <th>Persona</th>
+                <th class="num">Rating</th>
+                <th>Sentiment</th>
+                <th>Fit</th>
+                <th>Complaint</th>
+                <th>Quote</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+    </main>
+
+    <!-- TAB E: CATALOG FIT & RICE ROADMAP -->
+    <main id="tab-catalog" class="tab-panel" role="tabpanel" hidden>
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h2>24-SKU Catalog Fit Consensus &amp; Return Risk</h2>
+            <p class="card-sub">Aggregated verified buyer fit verdicts joined to SKU return rates</p>
+          </div>
+          <input type="search" id="search-catalog" class="search-input" placeholder="Search SKU, title or fabric&hellip;" />
+        </div>
+        <div class="table-wrap table-scroll">
+          <table id="table-catalog" class="data-table sortable">
+            <thead>
+              <tr>
+                <th data-sort="sku">SKU</th>
+                <th data-sort="title">Product</th>
+                <th data-sort="category_name">Category</th>
+                <th data-sort="price" class="num">Price (&#8377;)</th>
+                <th data-sort="fit_profile">Fit Profile</th>
+                <th data-sort="runs_small_pct" class="num">Runs Small %</th>
+                <th data-sort="avg_rating" class="num">Avg Rating</th>
+                <th data-sort="review_count" class="num">Reviews</th>
+                <th data-sort="return_rate_pct" class="num">Return %</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="card accent-card">
+        <div class="card-head">
+          <div>
+            <h2>Interactive RICE Priority Score Calculator</h2>
+            <p class="card-sub">Test a candidate product initiative against the live 8-item THREADLINE backlog</p>
+          </div>
+        </div>
+        <div class="sim-grid">
+          <div class="sim-controls">
+            <label class="slider-control">
+              <span>Reach (users/quarter) <strong id="rice-r-val">8,000</strong></span>
+              <input type="range" id="rice-r" min="1000" max="20000" step="500" value="8000" />
+            </label>
+            <label class="slider-control">
+              <span>Impact Score (0.25&ndash;3.0) <strong id="rice-i-val">2.0</strong></span>
+              <input type="range" id="rice-i" min="0.25" max="3" step="0.25" value="2" />
+            </label>
+            <label class="slider-control">
+              <span>Confidence (%) <strong id="rice-c-val">80%</strong></span>
+              <input type="range" id="rice-c" min="20" max="100" step="5" value="80" />
+            </label>
+            <label class="slider-control">
+              <span>Effort (person-weeks) <strong id="rice-e-val">2.5</strong></span>
+              <input type="range" id="rice-e" min="0.5" max="10" step="0.5" value="2.5" />
+            </label>
+          </div>
+          <div class="sim-outputs">
+            <div class="sim-stat">
+              <span class="sim-label">Calculated RICE Score</span>
+              <span class="sim-value accent-gold" id="rice-score-out">&mdash;</span>
+            </div>
+            <div class="sim-stat">
+              <span class="sim-label">Backlog Rank Position</span>
+              <span class="sim-value accent-teal" id="rice-rank-out">&mdash;</span>
+            </div>
+            <div class="sim-stat" style="grid-column: span 2;">
+              <span class="sim-label">Formula</span>
+              <span style="font-family:var(--font-mono);font-size:12px;color:var(--text-secondary)" id="rice-formula-out">RICE = (Reach &times; Impact &times; (Confidence % / 100)) / Effort</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h2>RICE-Prioritized Product Roadmap (THRD-101..108)</h2>
+            <p class="card-sub">Filter by sprint status or sort columns</p>
+          </div>
+          <div class="segmented-toggle" id="roadmap-status-filter">
+            <button type="button" class="toggle-btn active" data-status="ALL">All (8)</button>
+            <button type="button" class="toggle-btn" data-status="Shipped">Shipped</button>
+            <button type="button" class="toggle-btn" data-status="In Progress">In Progress</button>
+            <button type="button" class="toggle-btn" data-status="Planned">Planned</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="table-roadmap" class="data-table sortable">
+            <thead>
+              <tr>
+                <th data-sort="jira_key">Jira</th>
+                <th data-sort="title">Initiative</th>
+                <th data-sort="status">Status</th>
+                <th data-sort="sprint">Sprint</th>
+                <th data-sort="reach_score" class="num">Reach</th>
+                <th data-sort="impact_score" class="num">Impact</th>
+                <th data-sort="confidence_pct" class="num">Conf.</th>
+                <th data-sort="effort_person_weeks" class="num">Effort</th>
+                <th data-sort="rice_score" class="num">RICE</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+    </main>
+
+    <!-- TAB F: SQL STUDIO, TABLEAU & SPECS -->
+    <main id="tab-sql" class="tab-panel" role="tabpanel" hidden>
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h2>Production Analytical SQL Studio (9 Pre-Computed Queries)</h2>
+            <p class="card-sub">Inspect canonical SQL definitions and verified result sets exported from the clean SQLite seed</p>
+          </div>
+          <div class="card-controls">
+            <select id="sql-query-select" class="mini-select"></select>
+            <button type="button" id="btn-export-active-sql" class="btn btn-secondary">Download CSV</button>
+          </div>
+        </div>
+        <p class="card-sub" id="sql-query-desc" style="margin-bottom:8px;"></p>
+        <pre class="sql-block" id="sql-query-code"></pre>
+        <div class="table-wrap table-scroll" style="margin-top:10px;">
+          <table id="table-sql-result" class="data-table"><thead></thead><tbody></tbody></table>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h2>Tableau BI Views Inspector (4 Views)</h2>
+            <p class="card-sub">Mirrors <code>backend/migrations/002_tableau_views.sql</code> feeding the Tableau workbook</p>
+          </div>
+          <div class="segmented-toggle" id="tableau-view-toggle"></div>
+        </div>
+        <p class="card-sub" id="tableau-view-desc" style="margin-bottom:8px;"></p>
+        <div class="table-wrap table-scroll">
+          <table id="table-tableau-result" class="data-table"><thead></thead><tbody></tbody></table>
+        </div>
+      </article>
+
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2>Governance &amp; Synthetic Data Disclosures</h2>
+              <p class="card-sub">Methodological transparency</p>
+            </div>
+          </div>
+          <ul class="caveat-list" id="governance-list"></ul>
+        </article>
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2>Downloadable Deliverables</h2>
+              <p class="card-sub">Tableau BI Pack, Jira CSV, PRD &amp; Personas</p>
+            </div>
+          </div>
+          <div class="deliverable-cards" id="deliverables-list"></div>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h2>Relational Schema Lineage (13 Tables + 4 Tableau Views)</h2>
+            <p class="card-sub">Exact row counts from clean deterministic build seed</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="table-lineage" class="data-table">
+            <thead>
+              <tr>
+                <th>Layer</th>
+                <th>Object Name</th>
+                <th class="num">Rows</th>
+                <th>Purpose</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h2>Figma Storefront &amp; PM Wireframe Sheet</h2>
+            <p class="card-sub">Design handoff asset preserved from <code>deliverables/figma/assets/</code></p>
+          </div>
+        </div>
+        <div class="wireframe-box">
+          <img src="./figures/storefront_and_pm_wireframe_sheet.svg" alt="THREADLINE storefront and PM wireframe sheet" loading="lazy" />
+        </div>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <span>THREADLINE &bull; Static Pre-Computed Workbench &bull; Synthetic Fashion Discovery Dataset</span>
+      <span>Built with HTML5, Vanilla JS, Chart.js 4.4.7 &amp; Python &bull; Zero runtime backend required</span>
+    </footer>
+  </div>
+
+  <!-- MODAL -->
+  <div id="methodology-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h2 id="modal-title">Methodology, Statistical Specs &amp; Governance</h2>
+        <button type="button" id="btn-close-modal" class="btn btn-ghost" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body" id="methodology-modal-body"></div>
+    </div>
+  </div>
+</body>
+</html>

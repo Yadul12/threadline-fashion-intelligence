@@ -1,0 +1,69 @@
+name: Build & Deploy THREADLINE Static Workbench to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install backend & static build test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install --no-cache-dir -r backend/requirements.txt pytest
+
+      - name: Run platform backend tests
+        run: PYTHONPATH=backend pytest -v backend/tests/test_platform.py
+
+      - name: Build static workbench in docs/ (clean temporary SQLite seed)
+        run: python build_static_site.py
+
+      - name: Run static site verification tests
+        run: pytest -v tests/test_static_site.py
+
+      - name: Validate static build artifacts
+        run: |
+          test -f docs/index.html
+          test -f docs/.nojekyll
+          test -f docs/assets/css/workbench.css
+          test -f docs/assets/js/workbench.js
+          test -f docs/figures/storefront_and_pm_wireframe_sheet.svg
+          test -f docs/assets/downloads/THREADLINE_Tableau_BI_Extracts.xlsx
+          test -f docs/assets/downloads/jira_backlog_import.csv
+          test -f docs/data/metadata.json
+          test -f docs/data/overview.json
+          test -f docs/data/funnel_search.json
+          test -f docs/data/experiments.json
+          test -f docs/data/feedback_catalog.json
+          test -f docs/data/roadmap_sql.json
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "./docs"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

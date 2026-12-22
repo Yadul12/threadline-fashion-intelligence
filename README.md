@@ -128,7 +128,15 @@ docker compose up --build
 
 ---
 
-## 5. Deployment Guide (Vercel + Render/Railway + Neon/Supabase PostgreSQL)
+## 5. Deployment Guide
+
+### GitHub Pages Static Analytical Workbench
+An interactive, zero-backend static analytical workbench is deployed via GitHub Actions at **[https://yadul12.github.io/threadline-fashion-intelligence/](https://yadul12.github.io/threadline-fashion-intelligence/)**.
+- Run `python build_static_site.py` to seed a clean temporary SQLite database (never mutating `backend/threadline.db`), run all canonical analytics/experiment/feedback/SQL services, strip buyer PII (`user_name`, `user_id`, `email`), export 6 compact strict RFC 8259 JSON snapshots into `docs/data/`, copy `static_site/` assets, deliverables, and wireframe SVG into `docs/`, and write `docs/.nojekyll`.
+- Run `pytest -v tests/test_static_site.py` to verify artifact integrity, payload size, zero PII leakage, and clean baseline metrics (`601` sessions, `81` orders, `96` reviews, `24` SKUs, `3` experiments, `8` RICE items, `9` SQL queries, `4` Tableau views).
+- Note: GitHub Pages serves pre-computed static snapshots of the synthetic fashion dataset and requires no running FastAPI, PostgreSQL, Mixpanel, or Gemini API server.
+
+### Full-Stack Deployment (Vercel + Render/Railway + Neon/Supabase PostgreSQL)
 
 1. **Database (PostgreSQL)**:
    - Provision a managed PostgreSQL instance (e.g., Neon, Supabase, or Railway).
